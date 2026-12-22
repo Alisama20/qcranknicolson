@@ -174,6 +174,12 @@ class Stepper:
             current = end.coupling * (np.conj(total[i]) * outside).imag
             self.lost[i] += current * self.hamiltonian.dx
 
+    def clear(self, region: NDArray[np.bool_]) -> None:
+        """Remove the state from a region that contains the right end, and from beyond it."""
+        self.state = np.where(region, 0, self.state)
+        self.lost[1] = 0
+        self._ends[1].forget()
+
     def _factorise(self, potential: NDArray[np.float64]) -> tuple[NDArray[np.complex128], ...]:
         hopping = self.hamiltonian.hopping
         diagonal = 1 + 1j * self._rate * (potential + hopping[:-1] + hopping[1:])
@@ -214,6 +220,10 @@ class OpenEnd:
         self._count += 1
         past = np.dot(self._weights[-self._count :], self._history[: self._count])
         return complex(past)
+
+    def forget(self) -> None:
+        """Start again with no wave outside."""
+        self._count = 0
 
 
 def outgoing_kernel(coupling: float, potential: float, size: int) -> NDArray[np.complex128]:

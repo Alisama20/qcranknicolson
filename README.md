@@ -11,6 +11,7 @@ A small Python library for quantum scattering and tunnelling in one dimension. I
 - **Open ends.** Waves leave the grid without reflection, and there is no absorbing layer to tune.
 - **Mass that depends on position**, for semiconductor heterostructures.
 - **Transmission and reflection** of any potential, directly from the energy.
+- **Repeated measurements** of the position, and the quantum Zeno effect.
 
 It only needs NumPy and SciPy. The tests compare every solver with results known in closed form.
 
@@ -49,6 +50,15 @@ energies = np.linspace(0.1, 20, 500)
 transmission = scattering(system, energies).transmission
 ```
 
+A detector that looks for the particle beyond the barrier every 0.5 units of time:
+
+```python
+from qcranknicolson import first_detection
+
+found = first_detection(system, psi, dt=0.01, detector=1.0, every=50, measurements=40)
+found.total  # 0.341
+```
+
 The potential can be an array, a function of `x`, a function of `x` and the time, or a stack of `Layers`. Units are natural by default (`hbar = mass = 1`). Pass `mass` and `hbar` to use any others, such as eV, nm and fs.
 
 ## Examples
@@ -62,6 +72,10 @@ Each script in [`examples/`](examples) writes the figure shown here. They also n
 **Resonant tunnelling diode** ([`resonant_tunnelling.py`](examples/resonant_tunnelling.py)). An electron crosses two AlGaAs barriers when its energy matches the level between them. The mass of each material moves the resonance by 5 meV. The lifetime of the level is 872 fs from the evolution and 875 fs from the width of the resonance.
 
 ![Band edge, transmission against energy, and escape of an electron from the well](docs/images/resonant_tunnelling.png)
+
+**Repeated measurements** ([`measurements.py`](examples/measurements.py)). A free particle flies towards a detector. The more often the detector looks, the less likely it is to find it.
+
+![Probability of the first detection against time, and total probability against the interval](docs/images/measurements.png)
 
 **Error** ([`convergence.py`](examples/convergence.py)). It is of second order in the grid and the time step. Open ends add only rounding error.
 
