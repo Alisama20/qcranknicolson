@@ -97,9 +97,16 @@ Inside a barrier the solution grows in this direction, so the recurrence is stab
 
 Both calculations use the same matrix. The transmission of a packet is therefore the average of the transmission of its waves, whatever the grid. The tests use this.
 
+## Measurements
+
+A detector covers everything to the right of a point and looks for the particle every $`\tau`$. The probability that it finds the particle is the integral of $`|\psi|^2`$ in that region and beyond the right end. If it finds nothing, that part of the state becomes zero and the evolution goes on. `first_detection` keeps the state without normalising it, so each probability already includes that the particle was not found before.
+
+When $`\tau`$ is much shorter than $`\hbar/E`$, the detector reflects the particle [5]. This is the quantum Zeno effect.
+
 ## References
 
 1. D. J. BenDaniel and C. B. Duke, *Space-charge effects on electron tunneling*, Phys. Rev. 152, 683 (1966).
 2. A. Goldberg, H. M. Schey and J. L. Schwartz, *Computer-generated motion pictures of one-dimensional quantum-mechanical transmission and reflection phenomena*, Am. J. Phys. 35, 177 (1967).
 3. A. Arnold, *Numerically absorbing boundary conditions for quantum evolution equations*, VLSI Design 6, 313 (1998).
 4. M. Ehrhardt and A. Arnold, *Discrete transparent boundary conditions for the Schrödinger equation*, Riv. Mat. Univ. Parma (6) 4*, 57 (2001).
+5. G. R. Allcock, *The time of arrival in quantum mechanics III. The measurement ensemble*, Ann. Phys. 53, 311 (1969).
