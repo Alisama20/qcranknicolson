@@ -1,6 +1,7 @@
 # qcranknicolson
 
 [![CI](https://github.com/Alisama20/qcranknicolson/actions/workflows/ci.yml/badge.svg)](https://github.com/Alisama20/qcranknicolson/actions/workflows/ci.yml)
+[![PyPI](https://img.shields.io/pypi/v/qcranknicolson)](https://pypi.org/project/qcranknicolson/)
 [![Python 3.11+](https://img.shields.io/badge/python-3.11%2B-blue)](pyproject.toml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 
@@ -20,7 +21,7 @@ It only needs NumPy and SciPy. The tests compare every solver with results known
 ## Installation
 
 ```bash
-pip install git+https://github.com/Alisama20/qcranknicolson
+pip install qcranknicolson
 ```
 
 ## Quick start
