@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "qcranknicolson"
-description = "Quantum scattering and tunnelling in one dimension with the Crank-Nicolson method and open boundaries"
+description = "Atoms in laser pulses, and quantum scattering and tunnelling, with the Crank-Nicolson method"
 requires-python = ">=3.11"
 license = "MIT"
 license-files = ["LICENSE"]
@@ -14,6 +14,12 @@ keywords = [
     "crank-nicolson",
     "quantum-tunnelling",
     "scattering",
+    "strong-field-physics",
+    "high-harmonic-generation",
+    "attosecond",
+    "laser",
+    "ionization",
+    "atomic-physics",
     "transparent-boundary-conditions",
     "heterostructures",
     "computational-physics",
@@ -27,7 +33,7 @@ classifiers = [
     "Topic :: Scientific/Engineering :: Physics",
     "Typing :: Typed",
 ]
-dependencies = ["numpy>=1.26", "scipy>=1.12"]
+dependencies = ["numba>=0.60", "numpy>=1.26", "scipy>=1.12"]
 dynamic = ["readme", "version"]
 
 [project.optional-dependencies]
@@ -58,7 +64,7 @@ pattern = '\]\((?!https?://|#)'
 replacement = '](https://github.com/Alisama20/qcranknicolson/blob/v$HFPR_VERSION/'
 
 [tool.hatch.build.targets.sdist]
-include = ["src", "tests", "examples", "CHANGELOG.md", "CITATION.cff"]
+include = ["src", "tests", "examples", "benchmarks", "CHANGELOG.md", "CITATION.cff"]
 
 [tool.pytest.ini_options]
 addopts = ["--strict-config", "--strict-markers", "--doctest-modules"]
@@ -71,6 +77,8 @@ branch = true
 
 [tool.coverage.report]
 fail_under = 95
+# The program cannot see inside the functions that numba compiles.
+exclude_also = ['@numba\.njit']
 
 [tool.mypy]
 strict = true
@@ -78,8 +86,13 @@ packages = ["qcranknicolson"]
 mypy_path = "src"
 
 [[tool.mypy.overrides]]
-module = "scipy.*"
+module = ["numba.*", "scipy.*"]
 ignore_missing_imports = true
+
+[[tool.mypy.overrides]]
+module = "qcranknicolson._waves"
+disallow_untyped_defs = false # the functions that numba compiles have no types
+disallow_untyped_decorators = false
 
 [tool.ruff]
 line-length = 100
@@ -97,3 +110,4 @@ convention = "numpy"
 [tool.ruff.lint.per-file-ignores]
 "tests/*" = ["D"]
 "examples/*" = ["D103"]
+"benchmarks/*" = ["D103"]
