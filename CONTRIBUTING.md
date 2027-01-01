@@ -32,4 +32,4 @@ uv run pytest --cov
 
 ## Bugs
 
-A short script that shows the problem is the most useful report. Please include the versions of Python, NumPy and SciPy.
+A short script that shows the problem is the most useful report. Please include the versions of Python, NumPy, SciPy and Numba.

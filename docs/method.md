@@ -1,8 +1,10 @@
 # Method
 
+The first part is about one particle on a line, and the second one about [atoms in a laser pulse](#atoms-in-a-laser-pulse).
+
 ## Equation
 
-The library solves the Schrödinger equation of one particle on a line,
+On a line, the library solves the Schrödinger equation of one particle,
 
 ```math
 i\hbar\,\frac{\partial\psi}{\partial t} = H\psi, \qquad
@@ -103,6 +105,87 @@ A detector covers everything to the right of a point and looks for the particle 
 
 When $`\tau`$ is much shorter than $`\hbar/E`$, the detector reflects the particle [5]. This is the quantum Zeno effect.
 
+## Atoms in a laser pulse
+
+This part uses atomic units: $`\hbar = m = e = 1`$.
+
+### Waves
+
+One electron moves in the potential $`V(r)`$ of the nucleus and the other electrons, and in the electric field $`E(t)`$ of the light along $`z`$. The wavelength is much longer than the atom, so the field is the same everywhere:
+
+```math
+i\,\frac{\partial\psi}{\partial t} = \left(-\frac{1}{2}\nabla^2 + V(r) + E(t)\,z\right)\psi, \qquad
+\psi = \sum_l \frac{u_l(r, t)}{r}\,Y_{lm}(\theta, \varphi).
+```
+
+Each $`u_l`$ obeys an equation in one dimension, and the light couples it with $`u_{l \pm 1}`$:
+
+```math
+i\,\frac{\partial u_l}{\partial t} = \left(-\frac{1}{2}\frac{\partial^2}{\partial r^2} + \frac{l(l+1)}{2r^2} + V(r)\right)u_l
++ r\,E(t)\left(c_l\,u_{l+1} + c_{l-1}\,u_{l-1}\right), \qquad
+c_l = \sqrt{\frac{(l+1)^2 - m^2}{(2l+1)(2l+3)}}.
+```
+
+$`m`$ never changes, because the light has linear polarisation.
+
+### Time step
+
+Each step has three parts: half of the light, the atom, and the other half of the light [6]. The error is of second order.
+
+- **The atom** takes one step of Crank and Nicolson for each $`l`$.
+- **The light** couples $`l`$ with $`l+1`$. First all the pairs that start at an even $`l`$, and then the ones that start at an odd one. Each pair turns by the angle $`r\,E\,c_l\,\Delta t / 2`$, which has a closed form.
+
+All the parts are unitary, so the probability only changes at the edge of the box.
+
+The phase of a wave of energy $`E`$ is wrong by $`(E\Delta t)^3/12`$ per step, as on the line. With the default step of 0.1, the ionization in a pulse of 400 nm has an error of 0.3 %. For photons or electrons of more than 50 eV use 0.05 or less.
+
+### Grid
+
+The wave changes fast close to the nucleus and slowly far from it, so the spacing grows from 0.1 to 0.25 Bohr radii. With $`r(j)`$ for the point $`j`$, $`J = dr/dj`$ and $`\varphi = \sqrt{J}\,u`$, the equation has the same shape in $`j`$, and a small potential that comes from the change of spacing:
+
+```math
+-\frac{1}{2}\frac{\partial^2 u}{\partial r^2} \;\longrightarrow\;
+-\frac{1}{2}\,\frac{1}{J}\frac{\partial^2}{\partial j^2}\frac{1}{J}\,\varphi + \frac{3J'^2 - 2JJ''}{8J^4}\,\varphi.
+```
+
+The second derivative is the one of Numerov, of fourth order: $`M^{-1}D`$, with $`1, -2, 1`$ in each row of $`D`$ and $`1/12, 10/12, 1/12`$ in each row of $`M`$. After a product with $`M`$ the system is still tridiagonal.
+
+The potential $`-Z/r`$ is infinite at the nucleus, and there this grid alone gives the first level of hydrogen with an error of 0.6 %. That looks small, but the ionization in a pulse of 400 nm is then wrong by 11 %. So I change the potential at the first point by $`x`$, to have exactly the right energy $`E`$:
+
+```math
+x = -\frac{1}{\left[(H - E)^{-1}\right]_{11}}.
+```
+
+$`E`$ comes from one calculation with much closer points. With this change for $`l`$ = 0, 1 and 2, one grid is enough for hydrogen and for xenon: the ionization of the three atoms that I tried is the same, within 0.03 %, as with a first spacing of 0.01 or 0.02.
+
+### Size
+
+The box starts small, and it grows when the electron reaches its edge. So does the number of waves. An electron at $`r`$ with the momentum $`p`$ cannot have $`l`$ larger than $`rp`$, so close to the nucleus only the first waves are computed.
+
+In the last 65 Bohr radii an imaginary potential absorbs the electron, with the shape that does not transmit anything [7]. It reflects 1 % of the electrons of 0.1 eV, and less than one in a thousand of those with more than 0.2 eV.
+
+### Results
+
+- **Ionization:** one minus the probability of all the bound states of up to 135 Bohr radii. In hydrogen this is the level 8.
+- **Light:** the electron emits as its mean acceleration, $`\langle -\partial V/\partial z \rangle - E`$. Its spectrum has the harmonics of the laser. They end close to $`I_p + 3.17\,U_p`$, with the ionization energy $`I_p`$ and the mean energy $`U_p`$ of a free electron in the field: this is the largest energy that an electron brings when it comes back to the atom [8].
+- **Electrons:** the probability of each energy comes from a window operator on the final state [9],
+
+```math
+P(E) = \left\langle\psi\,\middle|\,\frac{\gamma^4}{(H - E)^4 + \gamma^4}\,\middle|\,\psi\right\rangle.
+```
+
+### Atoms with more electrons
+
+Only the outer electron moves. The others screen the nucleus, with the potential of Tong and Lin for helium, neon, argon and xenon [10]:
+
+```math
+V(r) = -\frac{1 + a_1 e^{-a_2 r} + a_3\,r\,e^{-a_4 r} + a_5 e^{-a_6 r}}{r}.
+```
+
+By default it starts in the outer shell with $`m = 0`$, which points along the field and is the first one to leave.
+
+This leaves out everything that two electrons do together, such as the second ionization and the resonances where both are excited.
+
 ## References
 
 1. D. J. BenDaniel and C. B. Duke, *Space-charge effects on electron tunneling*, Phys. Rev. 152, 683 (1966).
@@ -110,3 +193,8 @@ When $`\tau`$ is much shorter than $`\hbar/E`$, the detector reflects the partic
 3. A. Arnold, *Numerically absorbing boundary conditions for quantum evolution equations*, VLSI Design 6, 313 (1998).
 4. M. Ehrhardt and A. Arnold, *Discrete transparent boundary conditions for the Schrödinger equation*, Riv. Mat. Univ. Parma (6) 4*, 57 (2001).
 5. G. R. Allcock, *The time of arrival in quantum mechanics III. The measurement ensemble*, Ann. Phys. 53, 311 (1969).
+6. M. R. Hermann and J. A. Fleck, *Split-operator spectral method for solving the time-dependent Schrödinger equation in spherical coordinates*, Phys. Rev. A 38, 6000 (1988).
+7. D. E. Manolopoulos, *Derivation and reflection properties of a transmission-free absorbing potential*, J. Chem. Phys. 117, 9552 (2002).
+8. P. B. Corkum, *Plasma perspective on strong field multiphoton ionization*, Phys. Rev. Lett. 71, 1994 (1993).
+9. K. J. Schafer and K. C. Kulander, *Energy analysis of time-dependent wave functions: Application to above-threshold ionization*, Phys. Rev. A 42, 5794 (1990).
+10. X. M. Tong and C. D. Lin, *Empirical formula for static field ionization rates of atoms and molecules by lasers in the barrier-suppression regime*, J. Phys. B 38, 2593 (2005).
